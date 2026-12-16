@@ -1,0 +1,36 @@
+name: Build OneOS APK
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show what is in the repo
+        run: |
+          pwd
+          ls -la
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Unzip the source
+        run: |
+          unzip -q -o OneOS-patched-source*.zip
+          ls -la
+      - name: Build the OneOS debug APK
+        run: |
+          DIR=$(dirname "$(find . -type f -name gradlew -path '*app-android*' | head -n 1)")
+          echo "Building in $DIR"
+          cd "$DIR"
+          chmod +x gradlew
+          ./gradlew --no-daemon --max-workers=3 --stacktrace assembleFullDebug
+      - name: List the APKs
+        run: find . -name '*.apk' -path '*outputs*'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OneOS-apk
+          path: '**/outputs/apk/full/debug/*.apk'
+          if-no-files-found: error
